@@ -3,7 +3,7 @@ const microbe = @import("microbe");
 const chip = @import("chip");
 const dma = chip.dma;
 
-const PadID = chip.PadID;
+const Pad_ID = chip.Pad_ID;
 
 const checkPad = microbe.pads.isInSet;
 
@@ -14,15 +14,15 @@ pub const Config = struct {
         eight = 8,
     } = .eight,
     parity: ?chip.registers.types.usart.Parity = null,
-    stop_bits: chip.registers.types.usart.StopBits = .one,
+    stop_bits: chip.registers.types.usart.Stop_Bits = .one,
     which: ?enum {
         USART1,
         USART2,
     } = null,
-    tx: ?PadID,
-    rx: ?PadID,
-    cts: ?PadID = null,
-    rts: ?PadID = null,
+    tx: ?Pad_ID,
+    rx: ?Pad_ID,
+    cts: ?Pad_ID = null,
+    rts: ?Pad_ID = null,
     tx_buffer_size: comptime_int = 0,
     rx_buffer_size: comptime_int = 0,
     tx_dma_channel: ?dma.Channel = null,
@@ -88,12 +88,12 @@ pub fn Impl(comptime config: Config) type {
         }));
     }
 
-    comptime var pads: []const PadID = &.{};
+    comptime var pads: []const Pad_ID = &.{};
 
     if (config.tx) |tx| {
-        pads = pads ++ &[_]PadID{tx};
+        pads = pads ++ &[_]Pad_ID{tx};
         if (config.cts) |cts| {
-            pads = pads ++ &[_]PadID{cts};
+            pads = pads ++ &[_]Pad_ID{cts};
             if (!switch (which) {
                 .USART1, .USART1_swap_TX_RX => checkPad(cts, .{ .PA11, .PB4 }),
                 .USART2, .USART2_swap_TX_RX => checkPad(cts, .{ .PA0, .PD3 }),
@@ -104,9 +104,9 @@ pub fn Impl(comptime config: Config) type {
     }
 
     if (config.rx) |rx| {
-        pads = pads ++ &[_]PadID{rx};
+        pads = pads ++ &[_]Pad_ID{rx};
         if (config.rts) |rts| {
-            pads = pads ++ &[_]PadID{rts};
+            pads = pads ++ &[_]Pad_ID{rts};
             if (!switch (which) {
                 .USART1, .USART1_swap_TX_RX => checkPad(rts, .{ .PA12, .PB3 }),
                 .USART2, .USART2_swap_TX_RX => checkPad(rts, .{.PA1}),
@@ -178,31 +178,31 @@ pub fn Impl(comptime config: Config) type {
         rxi: Rx = .{},
         txi: Tx = .{},
 
-        pub const DataType = u8;
-        pub const ExactDataType = std.meta.Int(.unsigned, @intFromEnum(config.data_bits));
+        pub const Data_Type = u8;
+        pub const ExactData_Type = std.meta.Int(.unsigned, @backingInt(config.data_bits));
         const Self = @This();
 
         const Rx = blk: {
             if (config.rx == null) {
-                break :blk NoRx;
+                break :blk No_Rx;
             } else if (config.rx_buffer_size == 0) {
-                break :blk UnbufferedRx(Self, registers, config.parity != null);
+                break :blk Unbuffered_Rx(Self, registers, config.parity != null);
             } else if (config.rx_dma_channel) |channel| {
-                break :blk DmaRx(Self, registers, channel);
+                break :blk DMA_Rx(Self, registers, channel);
             } else {
-                break :blk InterruptRx(Self, registers);
+                break :blk Interrupt_Rx(Self, registers);
             }
         };
 
         const Tx = blk: {
             if (config.tx == null) {
-                break :blk NoTx;
+                break :blk No_Tx;
             } else if (config.tx_buffer_size == 0) {
-                break :blk UnbufferedTx(Self, registers);
+                break :blk Unbuffered_Tx(Self, registers);
             } else if (config.tx_dma_channel) |channel| {
-                break :blk DmaTx(Self, registers, channel);
+                break :blk DMA_Tx(Self, registers, channel);
             } else {
-                break :blk InterruptTx(Self, registers);
+                break :blk Interrupt_Tx(Self, registers);
             }
         };
 
@@ -221,27 +221,27 @@ pub fn Impl(comptime config: Config) type {
             chip.gpio.ensurePortsEnabled(pads);
 
             if (config.tx) |tx| {
-                chip.gpio.configureSlewRate(&[_]PadID{tx}, .slow);
+                chip.gpio.configureSlew_Rate(&[_]Pad_ID{tx}, .slow);
                 if (half_duplex) {
-                    chip.gpio.configureDriveMode(&[_]PadID{tx}, .open_drain);
+                    chip.gpio.configureDriveMode(&[_]Pad_ID{tx}, .open_drain);
                 } else {
-                    chip.gpio.configureDriveMode(&[_]PadID{tx}, .push_pull);
+                    chip.gpio.configureDriveMode(&[_]Pad_ID{tx}, .push_pull);
                 }
             }
             if (config.rts) |rts| {
-                chip.gpio.configureDriveMode(&[_]PadID{rts}, .push_pull);
-                chip.gpio.configureSlewRate(&[_]PadID{rts}, .slow);
+                chip.gpio.configureDriveMode(&[_]Pad_ID{rts}, .push_pull);
+                chip.gpio.configureSlew_Rate(&[_]Pad_ID{rts}, .slow);
             }
 
             if (config.rx) |rx| {
                 if (half_duplex) {
-                    chip.gpio.configureTermination(&[_]PadID{rx}, .pull_up);
+                    chip.gpio.configureTermination(&[_]Pad_ID{rx}, .pull_up);
                 } else {
-                    chip.gpio.configureTermination(&[_]PadID{rx}, .pull_down);
+                    chip.gpio.configureTermination(&[_]Pad_ID{rx}, .pull_down);
                 }
             }
             if (config.cts) |cts| {
-                chip.gpio.configureTermination(&[_]PadID{cts}, .pull_up);
+                chip.gpio.configureTermination(&[_]Pad_ID{cts}, .pull_up);
             }
 
             chip.gpio.configureAsAlternateFunction(pads, afs);
@@ -255,7 +255,7 @@ pub fn Impl(comptime config: Config) type {
                 .OVER8 = .oversample_x16,
             };
 
-            comptime var raw_bits: u4 = @intFromEnum(config.data_bits);
+            comptime var raw_bits: u4 = @backingInt(config.data_bits);
             if (config.parity != null) {
                 raw_bits += 1;
             }
@@ -325,7 +325,7 @@ pub fn Impl(comptime config: Config) type {
         pub fn stop(self: *Self) void {
             self.txi.stopTx();
             self.rxi.stopRx();
-            while (!self.txi.isTxIdle()) {}
+            while (!self.txi.is_tx_idle()) {}
             registers.CR1.modify(.{
                 .UE = .usart_disabled,
             });
@@ -354,29 +354,29 @@ pub fn Impl(comptime config: Config) type {
     };
 }
 
-const NoRx = struct {
-    pub fn initRx(_: NoRx) void {}
-    pub fn deinitRx(_: NoRx) void {}
-    pub fn startRx(_: NoRx) void {}
-    pub fn stopRx(_: NoRx) void {}
+const No_Rx = struct {
+    pub fn initRx(_: No_Rx) void {}
+    pub fn deinitRx(_: No_Rx) void {}
+    pub fn startRx(_: No_Rx) void {}
+    pub fn stopRx(_: No_Rx) void {}
 };
 
-const NoTx = struct {
-    pub fn initTx(_: NoTx) void {}
-    pub fn deinitTx(_: NoTx) void {}
-    pub fn startTx(_: NoTx) void {}
-    pub fn stopTx(_: NoTx) void {}
+const No_Tx = struct {
+    pub fn initTx(_: No_Tx) void {}
+    pub fn deinitTx(_: No_Tx) void {}
+    pub fn startTx(_: No_Tx) void {}
+    pub fn stopTx(_: No_Tx) void {}
 };
 
-fn UnbufferedRx(comptime I: type, comptime registers: Registers, comptime parity_enabled: bool) type {
+fn Unbuffered_Rx(comptime I: type, comptime registers: Registers, comptime parity_enabled: bool) type {
     return struct {
         peek_byte: ?u8 = null,
         bytes_til_overrun: ?u4 = null,
         pending_error: ?ReadError = null,
 
         const Self = @This();
-        pub const GenericReader = std.io.Reader;
-        pub const ReadError = if (parity_enabled) error{
+        pub const Generic_Reader = std.io.Reader;
+        pub const Read_Error = if (parity_enabled) error{
             Overrun,
             ParityError,
             FramingError,
@@ -408,7 +408,7 @@ fn UnbufferedRx(comptime I: type, comptime registers: Registers, comptime parity
             return registers.ISR.read().BUSY == .RX_idle;
         }
 
-        pub fn canRead(impl: I) bool {
+        pub fn can_read(impl: I) bool {
             return impl.rxi.peek_byte != null or impl.rxi.pending_error != null or registers.ISR.read().RXNE_RXFNE == .RXD_available;
         }
 
@@ -425,7 +425,7 @@ fn UnbufferedRx(comptime I: type, comptime registers: Registers, comptime parity
                     checkNewByteErrors(&impl.rxi, isr) catch {
                         return out[0..0];
                     };
-                    const b = @as(I.ExactDataType, @truncate(impl.rxi.readByte()));
+                    const b = @as(I.ExactData_Type, @truncate(impl.rxi.readByte()));
                     impl.rxi.peek_byte = b;
                     out[0] = b;
                 } else {
@@ -451,7 +451,7 @@ fn UnbufferedRx(comptime I: type, comptime registers: Registers, comptime parity
 
             try checkNewByteErrors(&impl.rxi, isr);
 
-            return @as(I.ExactDataType, @truncate(impl.rxi.readByte()));
+            return @as(I.ExactData_Type, @truncate(impl.rxi.readByte()));
         }
 
         pub fn getReadError(impl: *I) ReadError!void {
@@ -523,7 +523,7 @@ fn UnbufferedRx(comptime I: type, comptime registers: Registers, comptime parity
     };
 }
 
-fn UnbufferedTx(comptime I: type, comptime registers: Registers) type {
+fn Unbuffered_Tx(comptime I: type, comptime registers: Registers) type {
     return struct {
         const Self = @This();
         pub const GenericWriter = std.io.Writer;
@@ -543,11 +543,11 @@ fn UnbufferedTx(comptime I: type, comptime registers: Registers) type {
             });
         }
 
-        pub fn isTxIdle(_: I) bool {
+        pub fn is_tx_idle(_: I) bool {
             return registers.ISR.read().TC == .TX_complete;
         }
 
-        pub fn canWrite(_: I) bool {
+        pub fn can_write(_: I) bool {
             return registers.ISR.read().TXE_TXFNF == .TXD_available;
         }
 
@@ -563,26 +563,26 @@ fn UnbufferedTx(comptime I: type, comptime registers: Registers) type {
     };
 }
 
-fn InterruptRx(comptime I: type, comptime registers: Registers) type {
+fn Interrupt_Rx(comptime I: type, comptime registers: Registers) type {
     _ = I;
     _ = registers;
     @compileError("Not implemented yet");
 }
 
-fn InterruptTx(comptime I: type, comptime registers: Registers) type {
+fn Interrupt_Tx(comptime I: type, comptime registers: Registers) type {
     _ = I;
     _ = registers;
     @compileError("Not implemented yet");
 }
 
-fn DmaRx(comptime I: type, comptime registers: Registers, comptime channel: dma.Channel) type {
+fn DMA_Rx(comptime I: type, comptime registers: Registers, comptime channel: dma.Channel) type {
     _ = I;
     _ = registers;
     _ = channel;
     @compileError("Not implemented yet");
 }
 
-fn DmaTx(comptime I: type, comptime registers: Registers, comptime channel: dma.Channel) type {
+fn DMA_Tx(comptime I: type, comptime registers: Registers, comptime channel: dma.Channel) type {
     _ = I;
     _ = registers;
     _ = channel;

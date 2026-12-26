@@ -154,34 +154,34 @@ pub const gpio = struct {
         }
     };
 
-    pub const SlewRate = enum(u2) {
+    pub const Slew_Rate = enum(u2) {
         very_slow = 0, // max 2-3 MHz @ 3.3V
         slow = 1, // max 10-15 MHz @ 3.3V
         fast = 2, // max 30-60 MHz @ 3.3V
         very_fast = 3, // max 60-80 MHz @ 3.3V
 
-        pub const default = SlewRate.very_slow;
+        pub const default = Slew_Rate.very_slow;
     };
 
     pub const OSPEEDR = packed struct {
-        OSPEEDR0: SlewRate = .very_slow,
-        OSPEEDR1: SlewRate = .very_slow,
-        OSPEEDR2: SlewRate = .very_slow,
-        OSPEEDR3: SlewRate = .very_slow,
-        OSPEEDR4: SlewRate = .very_slow,
-        OSPEEDR5: SlewRate = .very_slow,
-        OSPEEDR6: SlewRate = .very_slow,
-        OSPEEDR7: SlewRate = .very_slow,
-        OSPEEDR8: SlewRate = .very_slow,
-        OSPEEDR9: SlewRate = .very_slow,
-        OSPEEDR10: SlewRate = .very_slow,
-        OSPEEDR11: SlewRate = .very_slow,
-        OSPEEDR12: SlewRate = .very_slow,
-        OSPEEDR13: SlewRate = .very_slow,
-        OSPEEDR14: SlewRate = .very_slow,
-        OSPEEDR15: SlewRate = .very_slow,
+        OSPEEDR0: Slew_Rate = .very_slow,
+        OSPEEDR1: Slew_Rate = .very_slow,
+        OSPEEDR2: Slew_Rate = .very_slow,
+        OSPEEDR3: Slew_Rate = .very_slow,
+        OSPEEDR4: Slew_Rate = .very_slow,
+        OSPEEDR5: Slew_Rate = .very_slow,
+        OSPEEDR6: Slew_Rate = .very_slow,
+        OSPEEDR7: Slew_Rate = .very_slow,
+        OSPEEDR8: Slew_Rate = .very_slow,
+        OSPEEDR9: Slew_Rate = .very_slow,
+        OSPEEDR10: Slew_Rate = .very_slow,
+        OSPEEDR11: Slew_Rate = .very_slow,
+        OSPEEDR12: Slew_Rate = .very_slow,
+        OSPEEDR13: Slew_Rate = .very_slow,
+        OSPEEDR14: Slew_Rate = .very_slow,
+        OSPEEDR15: Slew_Rate = .very_slow,
 
-        pub fn init(all: SlewRate) OSPEEDR {
+        pub fn init(all: Slew_Rate) OSPEEDR {
             return .{
                 .OSPEEDR0 = all,
                 .OSPEEDR1 = all,
@@ -716,7 +716,7 @@ pub const gpio = struct {
     pub const GPIOB_AFRL = packed struct {
         AFSEL0: PB0_AF = .SPI1_NSS__I2S1_WS,
         AFSEL1: PB1_AF = .TIM14_CH1,
-        AFSEL2: PB2_AF = @as(PB2_AF, @enumFromInt(0)),
+        AFSEL2: PB2_AF = @as(PB2_AF, @fromBackingInt(@intCast(0))),
         AFSEL3: PB3_AF = .SPI1_SCK__I2S1_CK,
         AFSEL4: PB4_AF = .SPI1_MISO__I2S1_MCK,
         AFSEL5: PB5_AF = .SPI1_MOSI__I2S1_SD,
@@ -724,9 +724,9 @@ pub const gpio = struct {
         AFSEL7: PB7_AF = .USART1_RX,
     };
     pub const GPIOB_AFRH = packed struct {
-        AFSEL8: PB8_AF = @as(PB8_AF, @enumFromInt(0)),
+        AFSEL8: PB8_AF = @as(PB8_AF, @fromBackingInt(@intCast(0))),
         AFSEL9: PB9_AF = .IR_OUT,
-        AFSEL10: PB10_AF = @as(PB10_AF, @enumFromInt(0)),
+        AFSEL10: PB10_AF = @as(PB10_AF, @fromBackingInt(@intCast(0))),
         AFSEL11: PB11_AF = .SPI2_MOSI,
         AFSEL12: PB12_AF = .SPI2_NSS,
         AFSEL13: PB13_AF = .SPI2_SCK,
@@ -763,8 +763,8 @@ pub const gpio = struct {
         _reserved3: u4 = 0,
         _reserved4: u4 = 0,
         _reserved5: u4 = 0,
-        AFRL6: PC6_AF = @as(PC6_AF, @enumFromInt(0)),
-        AFRL7: PC7_AF = @as(PC7_AF, @enumFromInt(0)),
+        AFRL6: PC6_AF = @as(PC6_AF, @fromBackingInt(@intCast(0))),
+        AFRL7: PC7_AF = @as(PC7_AF, @fromBackingInt(@intCast(0))),
     };
     pub const GPIOC_AFRH = packed struct {
         _reserved8: u4 = 0,
@@ -772,8 +772,8 @@ pub const gpio = struct {
         _reserved10: u4 = 0,
         _reserved11: u4 = 0,
         _reserved12: u4 = 0,
-        AFRH13: PC13_AF = @as(PC13_AF, @enumFromInt(0)),
-        AFRH14: PC14_AF = @as(PC14_AF, @enumFromInt(0)),
+        AFRH13: PC13_AF = @as(PC13_AF, @fromBackingInt(@intCast(0))),
+        AFRH14: PC14_AF = @as(PC14_AF, @fromBackingInt(@intCast(0))),
         AFRH15: PC15_AF = .OSC32_EN,
     };
 
@@ -804,7 +804,7 @@ pub const gpio = struct {
     pub const GPIOD_AFRL = packed struct {
         AFRL0: PD0_AF = .EVENTOUT,
         AFRL1: PD1_AF = .EVENTOUT,
-        AFRL2: PD2_AF = @as(PD2_AF, @enumFromInt(0)),
+        AFRL2: PD2_AF = @as(PD2_AF, @fromBackingInt(@intCast(0))),
         AFRL3: PD3_AF = .USART2_CTS,
         _reserved4: u4 = 0,
         _reserved5: u4 = 0,
@@ -823,7 +823,7 @@ pub const gpio = struct {
     };
 
     pub const GPIOF_AFRL = packed struct {
-        AFRL0: PF0_AF = @as(PF0_AF, @enumFromInt(0)),
+        AFRL0: PF0_AF = @as(PF0_AF, @fromBackingInt(@intCast(0))),
         AFRL1: PF1_AF = .OSC_EN,
         _reserved2: u4 = 0,
         _reserved3: u4 = 0,
@@ -1333,7 +1333,7 @@ pub const rcc = struct {
         }
 
         pub fn divisor(self: HSIDIV) u8 {
-            return @as(u8, 1) << @intFromEnum(self);
+            return @as(u8, 1) << @backingInt(self);
         }
     };
 
@@ -1451,7 +1451,7 @@ pub const rcc = struct {
             }
 
             pub fn divisor(self: Divisor) u10 {
-                return @as(u5, 2) << @intFromEnum(self);
+                return @as(u5, 2) << @backingInt(self);
             }
         };
     };
@@ -1499,8 +1499,8 @@ pub const rcc = struct {
         }
 
         pub fn divisor(self: MCOPrescale) u11 {
-            std.debug.assert(@intFromEnum(self) <= 10);
-            return @as(u11, 1) << @intFromEnum(self);
+            std.debug.assert(@backingInt(self) <= 10);
+            return @as(u11, 1) << @backingInt(self);
         }
     };
 
@@ -1529,11 +1529,11 @@ pub const rcc = struct {
         }
 
         pub fn fromDivisor(comptime div: comptime_int) PLLMDivisor {
-            return @as(PLLMDivisor, @enumFromInt(div - 1));
+            return @as(PLLMDivisor, @fromBackingInt(@intCast(div - 1)));
         }
 
         pub fn divisor(self: PLLMDivisor) u4 {
-            return @as(u4, @intFromEnum(self)) + 1;
+            return @as(u4, @backingInt(self)) + 1;
         }
     };
 
@@ -1677,11 +1677,11 @@ pub const rcc = struct {
         }
 
         pub fn fromDivisor(comptime div: comptime_int) PLLPDivisor {
-            return @as(PLLPDivisor, @enumFromInt(div - 1));
+            return @as(PLLPDivisor, @fromBackingInt(@intCast(div - 1)));
         }
 
         pub fn divisor(self: PLLPDivisor) u6 {
-            return @as(u6, @intFromEnum(self)) + 1;
+            return @as(u6, @backingInt(self)) + 1;
         }
     };
 
@@ -1703,11 +1703,11 @@ pub const rcc = struct {
         }
 
         pub fn fromDivisor(comptime div: comptime_int) PLLRDivisor {
-            return @as(PLLRDivisor, @enumFromInt(div - 1));
+            return @as(PLLRDivisor, @fromBackingInt(@intCast(div - 1)));
         }
 
         pub fn divisor(self: PLLRDivisor) u4 {
-            return @as(u4, @intFromEnum(self)) + 1;
+            return @as(u4, @backingInt(self)) + 1;
         }
     };
 
@@ -1809,7 +1809,7 @@ pub const usart = struct {
         odd = 1,
     };
 
-    pub const StopBits = enum(u2) {
+    pub const Stop_Bits = enum(u2) {
         one = 0,
         half = 1,
         two = 2,
@@ -1907,7 +1907,7 @@ pub const usart = struct {
             sync_clock_disabled = 0,
             sync_clock_enabled = 1,
         } = .sync_clock_disabled,
-        STOP: StopBits = .one,
+        STOP: Stop_Bits = .one,
         LINEN: enum(u1) {
             lin_mode_disabled = 0,
             lin_mode_enabled = 1,

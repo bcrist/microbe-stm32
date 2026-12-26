@@ -4,8 +4,8 @@ const microbe = @import("microbe");
 const root = @import("root");
 const util = @import("chip_util");
 const rcc = registers.types.rcc;
-const fmtFrequency = util.fmtFrequency;
-const divRound = util.divRound;
+const fmt_frequency = util.fmt_frequency;
+const div_round = util.div_round;
 const CriticalSection = microbe.CriticalSection;
 
 pub const Domain = enum {
@@ -98,7 +98,7 @@ pub const Config = struct {
     i2c_source: enum { apb, hsi, sys } = .apb,
 };
 
-pub const ParsedConfig = struct {
+pub const Parsed_Config = struct {
     vcore: PowerRange,
     wait_states: registers.types.flash.WaitStates = undefined,
     hsi_frequency_hz: comptime_int,
@@ -154,38 +154,38 @@ const PowerRange = enum {
     high_performance, // "range 1"
 };
 
-pub fn getConfig() ParsedConfig {
+pub fn get_config() Parsed_Config {
     comptime {
         @setEvalBranchQuota(10_000);
-        return if (@hasDecl(root, "clocks")) parseConfig(root.clocks) else reset_config;
+        return if (@hasDecl(root, "clocks")) parse_config(root.clocks) else reset_config;
     }
 }
 
 pub fn getFrequency(comptime domain: Domain) comptime_int {
     comptime {
         @setEvalBranchQuota(10_000);
-        return @field(getConfig(), @tagName(domain) ++ "_frequency_hz");
+        return @field(get_config(), @tagName(domain) ++ "_frequency_hz");
     }
 }
 
 pub fn getSource(comptime domain: Domain) ?Domain {
     comptime {
-        const config = getConfig();
+        const config = get_config();
         const field_name = @tagName(domain) ++ "_source";
         return if (@hasDecl(config, field_name)) @field(config, field_name) else null;
     }
 }
 
-pub const reset_config = parseConfig(.{
+pub const reset_config = parse_config(.{
     .hsi_enabled = true,
     .sys_source = .{ .hsi = .{
         .divisor = .div1,
     } },
 });
 
-pub fn parseConfig(comptime config: Config) ParsedConfig {
+pub fn parse_config(comptime config: Config) Parsed_Config {
     comptime {
-        var parsed = ParsedConfig{
+        var parsed = Parsed_Config{
             .vcore = config.vcore,
             .hsi_frequency_hz = if (config.hsi_enabled) 16_000_000 else 0,
             .lsi_frequency_hz = if (config.lsi_enabled) 32_000 else 0,
@@ -230,7 +230,7 @@ pub fn parseConfig(comptime config: Config) ParsedConfig {
                 .manual => |vco| findPllParamsManual(&parsed, vco.divisor, vco.multiplier),
             }
 
-            checkFrequency("PLL input", parsed.pll_in_frequency_hz, 2_660_000, 16_000_000);
+            check_frequency("PLL input", parsed.pll_in_frequency_hz, 2_660_000, 16_000_000);
         }
 
         switch (config.sys_source) {
@@ -269,22 +269,22 @@ pub fn parseConfig(comptime config: Config) ParsedConfig {
                 }
                 if (hsi.divisor) |div| {
                     parsed.hsidiv = div;
-                    parsed.sys_frequency_hz = divRound(parsed.hsi_frequency_hz, div.divisor());
+                    parsed.sys_frequency_hz = div_round(parsed.hsi_frequency_hz, div.divisor());
                     if (hsi.frequency_hz) |freq| {
                         if (freq != parsed.sys_frequency_hz) {
                             @compileError(std.fmt.comptimePrint("System clock frequency must be {} when using HSI {s}", .{
-                                fmtFrequency(parsed.sys_frequency_hz),
+                                fmt_frequency(parsed.sys_frequency_hz),
                                 @tagName(div),
                             }));
                         }
                     }
                 } else if (hsi.frequency_hz) |freq| {
                     const Divisor = rcc.HSIDIV;
-                    checkFrequency("system clock", freq, divRound(parsed.hsi_frequency_hz, 128), parsed.hsi_frequency_hz);
-                    const div = divRound(parsed.hsi_frequency_hz, freq);
-                    const actual = divRound(parsed.hsi_frequency_hz, div);
+                    check_frequency("system clock", freq, div_round(parsed.hsi_frequency_hz, 128), parsed.hsi_frequency_hz);
+                    const div = div_round(parsed.hsi_frequency_hz, freq);
+                    const actual = div_round(parsed.hsi_frequency_hz, div);
                     if (freq != actual) {
-                        @compileError(std.fmt.comptimePrint("Invalid HSI system clock frequency; closest match is {}", .{fmtFrequency(actual)}));
+                        @compileError(std.fmt.comptimePrint("Invalid HSI system clock frequency; closest match is {}", .{fmt_frequency(actual)}));
                     }
                     parsed.hsidiv = Divisor.fromDivisor(div);
                     parsed.sys_frequency_hz = actual;
@@ -299,25 +299,25 @@ pub fn parseConfig(comptime config: Config) ParsedConfig {
                 .divisor = div,
                 .enabled = true,
             };
-            parsed.ahb_frequency_hz = divRound(parsed.sys_frequency_hz, div.divisor());
+            parsed.ahb_frequency_hz = div_round(parsed.sys_frequency_hz, div.divisor());
         } else {
             parsed.ahb_frequency_hz = parsed.sys_frequency_hz;
         }
-        parsed.ahb_div8_frequency_hz = divRound(parsed.ahb_frequency_hz, 8);
+        parsed.ahb_div8_frequency_hz = div_round(parsed.ahb_frequency_hz, 8);
 
         if (config.apb_prescale) |div| {
             parsed.apb_prescale = rcc.APBPrescale{
                 .divisor = div,
                 .enabled = true,
             };
-            parsed.apb_frequency_hz = divRound(parsed.ahb_frequency_hz, div.divisor());
+            parsed.apb_frequency_hz = div_round(parsed.ahb_frequency_hz, div.divisor());
         } else {
             parsed.apb_frequency_hz = parsed.ahb_frequency_hz;
         }
 
         if (config.tick) |tick| {
             var timer_freq = parsed.ahb_frequency_hz;
-            var clocks_per_interrupt = divRound(timer_freq * tick.period_ns, 1_000_000_000);
+            var clocks_per_interrupt = div_round(timer_freq * tick.period_ns, 1_000_000_000);
 
             parsed.tick_source = switch (tick.source) {
                 .auto => if (clocks_per_interrupt % 8 == 0 or clocks_per_interrupt > std.math.maxInt(u24)) .ahb_div8 else .ahb,
@@ -327,20 +327,20 @@ pub fn parseConfig(comptime config: Config) ParsedConfig {
 
             if (parsed.tick_source.? == .ahb_div8) {
                 timer_freq = parsed.ahb_div8_frequency_hz;
-                clocks_per_interrupt = divRound(timer_freq * tick.period_ns, 1_000_000_000);
+                clocks_per_interrupt = div_round(timer_freq * tick.period_ns, 1_000_000_000);
             }
 
             // systick interrupt only fires if RELOAD is > 0, and RELOAD is clocks_per_interrupt - 1,
             clocks_per_interrupt = @max(2, clocks_per_interrupt);
 
-            const actual_freq = divRound(timer_freq, clocks_per_interrupt);
-            const actual_period = divRound(clocks_per_interrupt * 1_000_000_000, timer_freq);
+            const actual_freq = div_round(timer_freq, clocks_per_interrupt);
+            const actual_period = div_round(clocks_per_interrupt * 1_000_000_000, timer_freq);
             if (actual_period != tick.period_ns) {
                 var hclks_per_interrupt = clocks_per_interrupt;
                 if (parsed.tick_source.? == .ahb_div8) {
                     hclks_per_interrupt *= 8;
                 }
-                @compileError(std.fmt.comptimePrint("Invalid tick period; closest match is {} ns ({} HCLKs per interrupt, {} tick, {} microtick)", .{ actual_period, hclks_per_interrupt, fmtFrequency(actual_freq), fmtFrequency(timer_freq) }));
+                @compileError(std.fmt.comptimePrint("Invalid tick period; closest match is {} ns ({} HCLKs per interrupt, {} tick, {} microtick)", .{ actual_period, hclks_per_interrupt, fmt_frequency(actual_freq), fmt_frequency(timer_freq) }));
             }
             parsed.microtick_frequency_hz = timer_freq;
             parsed.tick_frequency_hz = actual_freq;
@@ -396,22 +396,22 @@ pub fn parseConfig(comptime config: Config) ParsedConfig {
 
             if (mco.divisor) |div| {
                 parsed.mco_prescale = div;
-                parsed.mco_frequency_hz = divRound(parsed.mco_frequency_hz, div.divisor());
+                parsed.mco_frequency_hz = div_round(parsed.mco_frequency_hz, div.divisor());
                 if (mco.frequency_hz) |freq| {
                     if (freq != parsed.mco_frequency_hz) {
                         @compileError(std.fmt.comptimePrint("MCO frequency must be {} based on selected source and divisor", .{
-                            fmtFrequency(parsed.mco_frequency_hz),
+                            fmt_frequency(parsed.mco_frequency_hz),
                         }));
                     }
                 }
             } else if (mco.frequency_hz) |freq| {
                 const Divisor = rcc.MCOPrescale;
-                checkFrequency("MCO", freq, divRound(parsed.mco_frequency_hz, 1024), parsed.mco_frequency_hz);
-                const div = divRound(parsed.mco_frequency_hz, freq);
-                parsed.mco_frequency_hz = divRound(parsed.mco_frequency_hz, div);
+                check_frequency("MCO", freq, div_round(parsed.mco_frequency_hz, 1024), parsed.mco_frequency_hz);
+                const div = div_round(parsed.mco_frequency_hz, freq);
+                parsed.mco_frequency_hz = div_round(parsed.mco_frequency_hz, div);
                 if (freq != parsed.mco_frequency_hz) {
                     // TODO handle non-power-of-two divisors more gracefully
-                    @compileError(std.fmt.comptimePrint("Invalid HSI system clock frequency; closest match is {}", .{fmtFrequency(parsed.mco_frequency_hz)}));
+                    @compileError(std.fmt.comptimePrint("Invalid HSI system clock frequency; closest match is {}", .{fmt_frequency(parsed.mco_frequency_hz)}));
                 }
                 parsed.mco_prescale = Divisor.fromDivisor(div);
             } else {
@@ -453,7 +453,7 @@ pub fn parseConfig(comptime config: Config) ParsedConfig {
             },
             .hse_div32 => {
                 parsed.rtc_source = .hse;
-                parsed.rtc_frequency_hz = divRound(parsed.hse_frequency_hz, 32);
+                parsed.rtc_frequency_hz = div_round(parsed.hse_frequency_hz, 32);
                 if (parsed.hse_frequency_hz == 0) {
                     @compileError("HSE frequency must be specified to be used as the RTC source");
                 }
@@ -553,24 +553,24 @@ pub fn parseConfig(comptime config: Config) ParsedConfig {
         }
 
         if (config.hse_frequency_hz > 0) switch (config.hse_type) {
-            .crystal => checkFrequency("HSE", parsed.hse_frequency_hz, 4_000_000, 48_000_000),
-            .cmos_clock => checkFrequency("HSE", parsed.hse_frequency_hz, 1, 48_000_000),
+            .crystal => check_frequency("HSE", parsed.hse_frequency_hz, 4_000_000, 48_000_000),
+            .cmos_clock => check_frequency("HSE", parsed.hse_frequency_hz, 1, 48_000_000),
         };
         if (config.lse_frequency_hz > 0) switch (config.lse_type) {
-            .crystal => checkFrequency("LSE", parsed.lse_frequency_hz, 32_768, 32_768),
-            .cmos_clock => checkFrequency("LSE", parsed.lse_frequency_hz, 1, 1_000_000),
+            .crystal => check_frequency("LSE", parsed.lse_frequency_hz, 32_768, 32_768),
+            .cmos_clock => check_frequency("LSE", parsed.lse_frequency_hz, 1, 1_000_000),
         };
         switch (parsed.vcore) {
             .low_power, .mid_range => {
                 if (parsed.vcore == .low_power) {
-                    checkFrequency("system clock", parsed.sys_frequency_hz, 1, 2_000_000);
+                    check_frequency("system clock", parsed.sys_frequency_hz, 1, 2_000_000);
                 } else {
-                    checkFrequency("system clock", parsed.sys_frequency_hz, 1, 16_000_000);
+                    check_frequency("system clock", parsed.sys_frequency_hz, 1, 16_000_000);
                 }
-                checkFrequency("HSE", parsed.hse_frequency_hz, 0, 16_000_000);
-                checkFrequency("PLL VCO", parsed.pll_vco_frequency_hz, 0, 128_000_000);
-                checkFrequency("PLL P", parsed.pll_p_frequency_hz, 0, 40_000_000);
-                checkFrequency("PLL R", parsed.pll_r_frequency_hz, 0, 16_000_000);
+                check_frequency("HSE", parsed.hse_frequency_hz, 0, 16_000_000);
+                check_frequency("PLL VCO", parsed.pll_vco_frequency_hz, 0, 128_000_000);
+                check_frequency("PLL P", parsed.pll_p_frequency_hz, 0, 40_000_000);
+                check_frequency("PLL R", parsed.pll_r_frequency_hz, 0, 16_000_000);
                 parsed.wait_states = switch (parsed.ahb_frequency_hz) {
                     1...8_000_000 => .zero,
                     8_000_001...16_000_000 => .one,
@@ -578,11 +578,11 @@ pub fn parseConfig(comptime config: Config) ParsedConfig {
                 };
             },
             .high_performance => {
-                checkFrequency("system clock", parsed.sys_frequency_hz, 1, 64_000_000);
-                checkFrequency("HSE", parsed.hse_frequency_hz, 0, 48_000_000);
-                checkFrequency("PLL VCO", parsed.pll_vco_frequency_hz, 0, 344_000_000);
-                checkFrequency("PLL P", parsed.pll_p_frequency_hz, 0, 122_000_000);
-                checkFrequency("PLL R", parsed.pll_r_frequency_hz, 0, 64_000_000);
+                check_frequency("system clock", parsed.sys_frequency_hz, 1, 64_000_000);
+                check_frequency("HSE", parsed.hse_frequency_hz, 0, 48_000_000);
+                check_frequency("PLL VCO", parsed.pll_vco_frequency_hz, 0, 344_000_000);
+                check_frequency("PLL P", parsed.pll_p_frequency_hz, 0, 122_000_000);
+                check_frequency("PLL R", parsed.pll_r_frequency_hz, 0, 64_000_000);
                 parsed.wait_states = switch (parsed.ahb_frequency_hz) {
                     1...24_000_000 => .zero,
                     24_000_001...48_000_000 => .one,
@@ -596,12 +596,12 @@ pub fn parseConfig(comptime config: Config) ParsedConfig {
     }
 }
 
-fn findPllParamsManual(comptime parsed: *ParsedConfig, comptime divisor: rcc.PLLMDivisor, comptime multiplier: rcc.PLLNMultiplier) void {
+fn findPllParamsManual(comptime parsed: *Parsed_Config, comptime divisor: rcc.PLLMDivisor, comptime multiplier: rcc.PLLNMultiplier) void {
     comptime {
         parsed.pll_m = divisor;
         parsed.pll_n = multiplier;
-        parsed.pll_in_frequency_hz = divRound(parsed.pll_in_frequency_hz, divisor.divisor());
-        parsed.pll_vco_frequency_hz = parsed.pll_in_frequency_hz * @intFromEnum(multiplier);
+        parsed.pll_in_frequency_hz = div_round(parsed.pll_in_frequency_hz, divisor.divisor());
+        parsed.pll_vco_frequency_hz = parsed.pll_in_frequency_hz * @backingInt(multiplier);
         if (parsed.pll_p_frequency_hz == 0 and parsed.pll_r_frequency_hz == 0) {
             @compileError("All PLL clock outputs are disabled, but the PLL itself is enabled; just use `.pll = null` instead");
         }
@@ -610,14 +610,14 @@ fn findPllParamsManual(comptime parsed: *ParsedConfig, comptime divisor: rcc.PLL
             const p = if (parsed.pll_p_frequency_hz == 0)
                 PDivisor.max().divisor()
             else
-                divRound(parsed.pll_vco_frequency_hz, parsed.pll_p_frequency_hz);
-            const p_freq = if (parsed.pll_p_frequency_hz == 0) 0 else divRound(parsed.pll_vco_frequency_hz, p);
+                div_round(parsed.pll_vco_frequency_hz, parsed.pll_p_frequency_hz);
+            const p_freq = if (parsed.pll_p_frequency_hz == 0) 0 else div_round(parsed.pll_vco_frequency_hz, p);
             if (p < PDivisor.min().divisor()) {
-                invalidFrequency("PLL P", p_freq, "<=", divRound(parsed.pll_vco_frequency_hz, PDivisor.min().divisor()));
+                invalid_frequency("PLL P", p_freq, "<=", div_round(parsed.pll_vco_frequency_hz, PDivisor.min().divisor()));
             } else if (p > PDivisor.max().divisor()) {
-                invalidFrequency("PLL P", p_freq, ">=", divRound(parsed.pll_vco_frequency_hz, PDivisor.max().divisor()));
+                invalid_frequency("PLL P", p_freq, ">=", div_round(parsed.pll_vco_frequency_hz, PDivisor.max().divisor()));
             } else if (p_freq != parsed.pll_p_frequency_hz) {
-                @compileError(std.fmt.comptimePrint("Invalid PLL P frequency; closest match is {}", .{fmtFrequency(p_freq)}));
+                @compileError(std.fmt.comptimePrint("Invalid PLL P frequency; closest match is {}", .{fmt_frequency(p_freq)}));
             }
             parsed.pll_p = PDivisor.fromDivisor(p);
             parsed.pll_p_frequency_hz = p_freq;
@@ -627,14 +627,14 @@ fn findPllParamsManual(comptime parsed: *ParsedConfig, comptime divisor: rcc.PLL
             const r = if (parsed.pll_r_frequency_hz == 0)
                 RDivisor.max().divisor()
             else
-                divRound(parsed.pll_vco_frequency_hz, parsed.pll_r_frequency_hz);
-            const r_freq = if (parsed.pll_r_frequency_hz == 0) 0 else divRound(parsed.pll_vco_frequency_hz, r);
+                div_round(parsed.pll_vco_frequency_hz, parsed.pll_r_frequency_hz);
+            const r_freq = if (parsed.pll_r_frequency_hz == 0) 0 else div_round(parsed.pll_vco_frequency_hz, r);
             if (r < RDivisor.min().divisor()) {
-                invalidFrequency("PLL R", r_freq, "<=", divRound(parsed.pll_vco_frequency_hz, RDivisor.min().divisor()));
+                invalid_frequency("PLL R", r_freq, "<=", div_round(parsed.pll_vco_frequency_hz, RDivisor.min().divisor()));
             } else if (r > RDivisor.max().divisor()) {
-                invalidFrequency("PLL R", r_freq, ">=", divRound(parsed.pll_vco_frequency_hz, RDivisor.max().divisor()));
+                invalid_frequency("PLL R", r_freq, ">=", div_round(parsed.pll_vco_frequency_hz, RDivisor.max().divisor()));
             } else if (r_freq != parsed.pll_r_frequency_hz) {
-                @compileError(std.fmt.comptimePrint("Invalid PLL R frequency; closest match is {}", .{fmtFrequency(r_freq)}));
+                @compileError(std.fmt.comptimePrint("Invalid PLL R frequency; closest match is {}", .{fmt_frequency(r_freq)}));
             }
             parsed.pll_r = RDivisor.fromDivisor(r);
             parsed.pll_r_frequency_hz = r_freq;
@@ -642,7 +642,7 @@ fn findPllParamsManual(comptime parsed: *ParsedConfig, comptime divisor: rcc.PLL
     }
 }
 
-fn findPllParamsExplicitVco(comptime parsed: *ParsedConfig, comptime target_vco_freq: comptime_int) void {
+fn findPllParamsExplicitVco(comptime parsed: *Parsed_Config, comptime target_vco_freq: comptime_int) void {
     comptime {
         const Divisor = rcc.PLLMDivisor;
         const Multiplier = rcc.PLLNMultiplier;
@@ -658,12 +658,12 @@ fn findPllParamsExplicitVco(comptime parsed: *ParsedConfig, comptime target_vco_
         var m = Divisor.max().divisor();
         const min = Divisor.min().divisor();
         while (m >= min) : (m -= 1) {
-            const in_freq = divRound(source_freq, m);
+            const in_freq = div_round(source_freq, m);
             if (in_freq < 2_660_000) continue;
             if (in_freq > 16_000_000) break;
 
-            var n = @intFromEnum(Multiplier.min());
-            const max = @intFromEnum(Multiplier.max());
+            var n = @backingInt(Multiplier.min());
+            const max = @backingInt(Multiplier.max());
             while (n <= max) : (n += 1) {
                 const vco_freq = in_freq * n;
                 if (vco_freq > max_vco_freq) break;
@@ -676,7 +676,7 @@ fn findPllParamsExplicitVco(comptime parsed: *ParsedConfig, comptime target_vco_
                     parsed.pll_in_frequency_hz = in_freq;
                     parsed.pll_vco_frequency_hz = vco_freq;
                     parsed.pll_m = Divisor.fromDivisor(m);
-                    parsed.pll_n = @as(Multiplier, @enumFromInt(n));
+                    parsed.pll_n = @as(Multiplier, @fromBackingInt(@intCast(n)));
                     best_error = vco_error;
                 }
             }
@@ -690,13 +690,13 @@ fn findPllParamsExplicitVco(comptime parsed: *ParsedConfig, comptime target_vco_
                 \\      PLL VCO frequency: {} (N = {s})
                 \\   Target VCO frequency: {} (error = {})
             , .{
-                fmtFrequency(source_freq),
-                fmtFrequency(parsed.pll_in_frequency_hz),
+                fmt_frequency(source_freq),
+                fmt_frequency(parsed.pll_in_frequency_hz),
                 @tagName(parsed.pll_m),
-                fmtFrequency(parsed.pll_vco_frequency_hz),
+                fmt_frequency(parsed.pll_vco_frequency_hz),
                 @tagName(parsed.pll_n),
-                fmtFrequency(target_vco_freq),
-                fmtFrequency(std.math.absCast(parsed.pll_vco_frequency_hz - target_vco_freq)),
+                fmt_frequency(target_vco_freq),
+                fmt_frequency(std.math.absCast(parsed.pll_vco_frequency_hz - target_vco_freq)),
             }));
         } else {
             @compileError("Can't generate requested PLL VCO frequency");
@@ -704,7 +704,7 @@ fn findPllParamsExplicitVco(comptime parsed: *ParsedConfig, comptime target_vco_
     }
 }
 
-fn findPllParamsAuto(comptime parsed: *ParsedConfig) void {
+fn findPllParamsAuto(comptime parsed: *Parsed_Config) void {
     comptime {
         const Divisor = rcc.PLLMDivisor;
         const Multiplier = rcc.PLLNMultiplier;
@@ -728,23 +728,23 @@ fn findPllParamsAuto(comptime parsed: *ParsedConfig) void {
         var m = @as(comptime_int, Divisor.max().divisor());
         const min = Divisor.min().divisor();
         while (m >= min) : (m -= 1) {
-            const in_freq = divRound(source_freq, m);
+            const in_freq = div_round(source_freq, m);
             if (in_freq < 2_660_000) continue;
             if (in_freq > 16_000_000) break;
 
-            var n = @as(comptime_int, @intFromEnum(Multiplier.min()));
-            const max = @intFromEnum(Multiplier.max());
+            var n = @as(comptime_int, @backingInt(Multiplier.min()));
+            const max = @backingInt(Multiplier.max());
             while (n <= max) : (n += 1) {
                 const vco_freq = in_freq * n;
                 if (vco_freq > max_vco_freq) break;
 
-                const p = if (target_p_freq == 0) PDivisor.max().divisor() else divRound(vco_freq, target_p_freq);
-                const r = if (target_r_freq == 0) RDivisor.max().divisor() else divRound(vco_freq, target_r_freq);
+                const p = if (target_p_freq == 0) PDivisor.max().divisor() else div_round(vco_freq, target_p_freq);
+                const r = if (target_r_freq == 0) RDivisor.max().divisor() else div_round(vco_freq, target_r_freq);
                 if (p > PDivisor.max().divisor() or r > RDivisor.max().divisor()) break;
                 if (p < PDivisor.min().divisor() or r < RDivisor.min().divisor()) continue;
 
-                const p_freq = divRound(vco_freq, p);
-                const r_freq = divRound(vco_freq, r);
+                const p_freq = div_round(vco_freq, p);
+                const r_freq = div_round(vco_freq, r);
 
                 const p_error = if (target_p_freq == 0) 0 else (p_freq - target_p_freq);
                 const r_error = if (target_r_freq == 0) 0 else (r_freq - target_r_freq);
@@ -753,7 +753,7 @@ fn findPllParamsAuto(comptime parsed: *ParsedConfig) void {
                 if (best_error == null or pr_error < best_error.?) {
                     parsed.pll_m = Divisor.fromDivisor(m);
                     parsed.pll_in_frequency_hz = in_freq;
-                    parsed.pll_n = @as(Multiplier, @enumFromInt(n));
+                    parsed.pll_n = @as(Multiplier, @fromBackingInt(@intCast(n)));
                     parsed.pll_vco_frequency_hz = vco_freq;
                     parsed.pll_p = PDivisor.fromDivisor(p);
                     parsed.pll_p_frequency_hz = if (target_p_freq == 0) 0 else p_freq;
@@ -779,19 +779,19 @@ fn findPllParamsAuto(comptime parsed: *ParsedConfig) void {
                 \\      PLL R frequency: {} (R = {s})
                 \\   Target R frequency: {} (error = {})
             , .{
-                fmtFrequency(source_freq),
-                fmtFrequency(parsed.pll_in_frequency_hz),
+                fmt_frequency(source_freq),
+                fmt_frequency(parsed.pll_in_frequency_hz),
                 @tagName(parsed.pll_m),
-                fmtFrequency(parsed.pll_vco_frequency_hz),
+                fmt_frequency(parsed.pll_vco_frequency_hz),
                 @tagName(parsed.pll_n),
-                fmtFrequency(parsed.pll_p_frequency_hz),
+                fmt_frequency(parsed.pll_p_frequency_hz),
                 @tagName(parsed.pll_p),
-                fmtFrequency(target_p_freq),
-                fmtFrequency(std.math.absCast(parsed.pll_p_frequency_hz - target_p_freq)),
-                fmtFrequency(parsed.pll_r_frequency_hz),
+                fmt_frequency(target_p_freq),
+                fmt_frequency(std.math.absCast(parsed.pll_p_frequency_hz - target_p_freq)),
+                fmt_frequency(parsed.pll_r_frequency_hz),
                 @tagName(parsed.pll_r),
-                fmtFrequency(target_r_freq),
-                fmtFrequency(std.math.absCast(parsed.pll_r_frequency_hz - target_r_freq)),
+                fmt_frequency(target_r_freq),
+                fmt_frequency(std.math.absCast(parsed.pll_r_frequency_hz - target_r_freq)),
             }));
         } else {
             @compileError("Can't generate requested PLL frequencies");
@@ -799,21 +799,21 @@ fn findPllParamsAuto(comptime parsed: *ParsedConfig) void {
     }
 }
 
-fn checkFrequency(comptime name: []const u8, comptime freq: comptime_int, comptime min: comptime_int, comptime max: comptime_int) void {
+fn check_frequency(comptime name: []const u8, comptime freq: comptime_int, comptime min: comptime_int, comptime max: comptime_int) void {
     comptime {
         if (freq < min) {
-            invalidFrequency(name, freq, ">=", min);
+            invalid_frequency(name, freq, ">=", min);
         } else if (freq > max) {
-            invalidFrequency(name, freq, "<=", max);
+            invalid_frequency(name, freq, "<=", max);
         }
     }
 }
 
-fn invalidFrequency(comptime name: []const u8, comptime actual: comptime_int, comptime dir: []const u8, comptime limit: comptime_int) void {
+fn invalid_frequency(comptime name: []const u8, comptime actual: comptime_int, comptime dir: []const u8, comptime limit: comptime_int) void {
     comptime {
         @compileError(std.fmt.comptimePrint("Invalid {s} frequency: {}; must be {s} {}", .{
-            name, fmtFrequency(actual),
-            dir,  fmtFrequency(limit),
+            name, fmt_frequency(actual),
+            dir,  fmt_frequency(limit),
         }));
     }
 }
@@ -821,7 +821,7 @@ fn invalidFrequency(comptime name: []const u8, comptime actual: comptime_int, co
 pub fn init(comptime config: Config) void {
     const parsed = comptime blk: {
         @setEvalBranchQuota(2_000);
-        break :blk parseConfig(config);
+        break :blk parse_config(config);
     };
 
     // turn on oscillators as necessary
@@ -1016,45 +1016,45 @@ pub fn init(comptime config: Config) void {
 
 pub fn handleTickInterrupt() callconv(.C) void {
     if (registers.SCS.SysTick.CTRL.read().COUNTFLAG != 0) {
-        current_tick = @enumFromInt(@intFromEnum(current_tick) +% 1);
-        microtick_base +%= getConfig().tick_reload + 1;
+        current_tick = @fromBackingInt(@intCast(@backingInt(current_tick) +% 1));
+        microtick_base +%= get_config().tick_reload + 1;
     }
 }
 
-var current_tick: microbe.Tick = @enumFromInt(0);
+var current_tick: microbe.Tick = @fromBackingInt(@intCast(0));
 
-pub inline fn currentTick() microbe.Tick {
+pub inline fn current_tick() microbe.Tick {
     return current_tick;
 }
 
-pub fn blockUntilTick(t: microbe.Tick) void {
-    while (current_tick.isBefore(t)) {
+pub fn block_until_tick(t: microbe.Tick) void {
+    while (current_tick.is_before(t)) {
         asm volatile ("" ::: "memory");
     }
 }
 
 var microtick_base: i64 = 0;
 
-pub inline fn currentMicrotick() microbe.Microtick {
-    const tick_reload = getConfig().tick_reload;
+pub inline fn current_microtick() microbe.Microtick {
+    const tick_reload = get_config().tick_reload;
     var cs = CriticalSection.enter();
     defer cs.leave();
 
     var val = registers.SCS.SysTick.VAL.read().CURRENT;
     if (registers.SCS.SysTick.CTRL.read().COUNTFLAG != 0) {
         val = registers.SCS.SysTick.VAL.read().CURRENT;
-        current_tick = @enumFromInt(@intFromEnum(current_tick) +% 1);
+        current_tick = @fromBackingInt(@intCast(@backingInt(current_tick) +% 1));
         microtick_base +%= tick_reload + 1;
     }
     var raw = microtick_base;
     if (val > 0) {
         raw +%= @as(u24, tick_reload + 1) -% val;
     }
-    return @enumFromInt(raw);
+    return @fromBackingInt(@intCast(raw));
 }
 
-pub fn blockUntilMicrotick(t: microbe.Microtick) void {
-    while (currentMicrotick().isBefore(t)) {
+pub fn block_until_microtick(t: microbe.Microtick) void {
+    while (current_microtick().is_before(t)) {
         asm volatile ("" ::: "memory");
     }
 }

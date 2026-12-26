@@ -1,5 +1,6 @@
 const common = @import("stm32g030/common.zig");
-pub usingnamespace @import("stm32g030/registers.zig");
+pub const reg_types = @import("stm32g030/reg_types.zig");
+pub usingnamespace @import("stm32g030/peripherals.zig");
 pub const gpio = @import("gpio.zig");
 pub const interrupts = @import("interrupts.zig");
 pub const uart = @import("stm32g030/uart.zig");
@@ -13,7 +14,7 @@ comptime {
 pub const base_name = "STM32G030C";
 pub const core_name = "ARM Cortex-M0+";
 
-pub const PadID = enum {
+pub const Pad_ID = enum {
     PA0, // pin 11
     PA1, // pin 12
     PA2, // pin 13

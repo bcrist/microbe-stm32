@@ -5,7 +5,6 @@ const registers = @import("registers.zig");
 const clocks = @import("clocks.zig");
 const VectorTable = registers.VectorTable;
 const InterruptType = registers.InterruptType;
-const InterruptVector = registers.InterruptVector;
 
 // This comes from the linker and indicates where the stack segment ends, which
 // is where the initial stack pointer should be.  It's not a function, but by
@@ -35,7 +34,7 @@ export fn _start() align(4) callconv(.C) noreturn {
     clocks.init(root.clocks);
 
     const main_fn = @field(root, "main");
-    const info: std.builtin.Type = @typeInfo(@TypeOf(main_fn));
+    const info = @typeInfo(@TypeOf(main_fn));
 
     if (info != .Fn or info.Fn.params.len > 0) {
         @compileError("main must be either 'pub fn main() void' or 'pub fn main() !void'.");
@@ -101,8 +100,8 @@ fn createInterruptVector(comptime function: anytype) InterruptVector {
         },
 
         else => |val| {
-            const conv_name = inline for (std.meta.fields(std.builtin.CallingConvention)) |field| {
-                if (val == @field(std.builtin.CallingConvention, field.name))
+            const conv_name = inline for (std.meta.fields(std.lang.CallingConvention)) |field| {
+                if (val == @field(std.lang.CallingConvention, field.name))
                     break field.name;
             } else unreachable;
 

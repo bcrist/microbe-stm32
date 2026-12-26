@@ -39,7 +39,7 @@ xs:noNamespaceSchemaLocation="CMSIS-SVD_Schema_1_1.xsd">
   <peripherals>
     <peripheral>
         <name>ADC</name>
-        <description>Analog to Digital ConverteR</description>
+        <description>Analog to Digital Converter</description>
         <groupName>ADC</groupName>
         <baseAddress>0x40012400</baseAddress>
         <addressBlock>
@@ -21413,20 +21413,15 @@ Writing 1 in this bit clears the ITSF bit in the RTC_SR register.</description>
       </registers>
     </peripheral>
     <peripheral>
-      <name>TIM2</name>
+      <name>TIM3</name>
       <description>General-purpose-timers</description>
       <groupName>TIM</groupName>
-      <baseAddress>0x40000000</baseAddress>
+      <baseAddress>0x40000400</baseAddress>
       <addressBlock>
         <offset>0x0</offset>
         <size>0x400</size>
         <usage>registers</usage>
       </addressBlock>
-      <interrupt>
-        <name>TIM2</name>
-        <description>TIM2 global interrupt</description>
-        <value>15</value>
-      </interrupt>
       <interrupt>
         <name>TIM3</name>
         <description>TIM3 global interrupt</description>
@@ -22154,12 +22149,6 @@ Writing 1 in this bit clears the ITSF bit in the RTC_SR register.</description>
           <resetValue>0x00000000</resetValue>
           <fields>
             <field>
-              <name>CNT_H</name>
-              <description>High counter value (TIM2 only)</description>
-              <bitOffset>16</bitOffset>
-              <bitWidth>16</bitWidth>
-            </field>
-            <field>
               <name>CNT_L</name>
               <description>Low counter value</description>
               <bitOffset>0</bitOffset>
@@ -22194,13 +22183,7 @@ Writing 1 in this bit clears the ITSF bit in the RTC_SR register.</description>
           <resetValue>0x00000000</resetValue>
           <fields>
             <field>
-              <name>ARR_H</name>
-              <description>High Auto-reload value (TIM2 only)</description>
-              <bitOffset>16</bitOffset>
-              <bitWidth>16</bitWidth>
-            </field>
-            <field>
-              <name>ARR_L</name>
+              <name>ARR</name>
               <description>Low Auto-reload value</description>
               <bitOffset>0</bitOffset>
               <bitWidth>16</bitWidth>
@@ -22217,13 +22200,7 @@ Writing 1 in this bit clears the ITSF bit in the RTC_SR register.</description>
           <resetValue>0x00000000</resetValue>
           <fields>
             <field>
-              <name>CCR1_H</name>
-              <description>High Capture/Compare 1 value (TIM2 only)</description>
-              <bitOffset>16</bitOffset>
-              <bitWidth>16</bitWidth>
-            </field>
-            <field>
-              <name>CCR1_L</name>
+              <name>CCR1</name>
               <description>Low Capture/Compare 1 value</description>
               <bitOffset>0</bitOffset>
               <bitWidth>16</bitWidth>
@@ -22240,13 +22217,7 @@ Writing 1 in this bit clears the ITSF bit in the RTC_SR register.</description>
           <resetValue>0x00000000</resetValue>
           <fields>
             <field>
-              <name>CCR2_H</name>
-              <description>High Capture/Compare 2 value (TIM2 only)</description>
-              <bitOffset>16</bitOffset>
-              <bitWidth>16</bitWidth>
-            </field>
-            <field>
-              <name>CCR2_L</name>
+              <name>CCR2</name>
               <description>Low Capture/Compare 2 value</description>
               <bitOffset>0</bitOffset>
               <bitWidth>16</bitWidth>
@@ -22263,13 +22234,7 @@ Writing 1 in this bit clears the ITSF bit in the RTC_SR register.</description>
           <resetValue>0x00000000</resetValue>
           <fields>
             <field>
-              <name>CCR3_H</name>
-              <description>High Capture/Compare value (TIM2 only)</description>
-              <bitOffset>16</bitOffset>
-              <bitWidth>16</bitWidth>
-            </field>
-            <field>
-              <name>CCR3_L</name>
+              <name>CCR3</name>
               <description>Low Capture/Compare value</description>
               <bitOffset>0</bitOffset>
               <bitWidth>16</bitWidth>
@@ -22286,13 +22251,7 @@ Writing 1 in this bit clears the ITSF bit in the RTC_SR register.</description>
           <resetValue>0x00000000</resetValue>
           <fields>
             <field>
-              <name>CCR4_H</name>
-              <description>High Capture/Compare value (TIM2 only)</description>
-              <bitOffset>16</bitOffset>
-              <bitWidth>16</bitWidth>
-            </field>
-            <field>
-              <name>CCR4_L</name>
+              <name>CCR4</name>
               <description>Low Capture/Compare value</description>
               <bitOffset>0</bitOffset>
               <bitWidth>16</bitWidth>
@@ -22398,10 +22357,6 @@ Writing 1 in this bit clears the ITSF bit in the RTC_SR register.</description>
         </register>
       </registers>
     </peripheral>
-    <peripheral derivedFrom="TIM2">
-      <name>TIM3</name>
-      <baseAddress>0x40000400</baseAddress>
-    </peripheral>    
     <peripheral>
       <name>VREFBUF</name>
       <description>System configuration controller</description>
@@ -22541,12 +22496,6 @@ Writing 1 in this bit clears the ITSF bit in the RTC_SR register.</description>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
           <fields>
-            <field>
-              <name>DBG_TIM2_STOP</name>
-              <description>TIM2 counter stopped when core is halted</description>
-              <bitOffset>0</bitOffset>
-              <bitWidth>1</bitWidth>
-            </field>
             <field>
               <name>DBG_TIM3_STOP</name>
               <description>TIM3 counter stopped when core is halted</description>

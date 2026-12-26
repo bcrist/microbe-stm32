@@ -2,18 +2,28 @@ const std = @import("std");
 const chip = @import("chip");
 const util = @import("chip_util");
 
-pub const Type = chip.registers.InterruptType;
+pub const Type = chip.reg_types.InterruptType;
 
-pub fn isEnabled(comptime interrupt: Type) bool {
-    if (@intFromEnum(interrupt) >= 0) {
+pub const Handler = extern union {
+    C: *const fn () callconv(.C) void,
+    Naked: *const fn () callconv(.Naked) void,
+};
+
+pub const unhandled = Handler{ .C = _unhandled };
+fn _unhandled() callconv(.C) noreturn {
+    @panic("unhandled");
+}
+
+pub fn is_enabled(comptime interrupt: Type) bool {
+    if (@backingInt(interrupt) >= 0) {
         return @field(chip.registers.SCS.NVIC.ISER.read(), @tagName(interrupt)) == 1;
     } else {
         return true;
     }
 }
 
-pub fn setEnabled(comptime interrupt: Type, comptime enabled: bool) void {
-    if (@intFromEnum(interrupt) >= 0) {
+pub fn set_enabled(comptime interrupt: Type, comptime enabled: bool) void {
+    if (@backingInt(interrupt) >= 0) {
         if (enabled) {
             const ISER_Type = chip.registers.SCS.NVIC.ISER.underlying_type;
             const val = ISER_Type{};
@@ -30,11 +40,11 @@ pub fn setEnabled(comptime interrupt: Type, comptime enabled: bool) void {
     }
 }
 
-pub const configureEnables = util.configureInterruptEnables;
+pub const configure_enables = util.configure_interrupt_enables;
 
-pub fn getPriority(comptime interrupt: Type) u8 {
-    if (@intFromEnum(interrupt) >= 0) {
-        const reg_name = std.fmt.comptimePrint("IP{}", .{@as(u5, @intCast(@intFromEnum(interrupt))) / 4});
+pub fn get_priority(comptime interrupt: Type) u8 {
+    if (@backingInt(interrupt) >= 0) {
+        const reg_name = std.fmt.comptimePrint("IP{}", .{@as(u5, @intCast(@backingInt(interrupt))) / 4});
         const val = @field(chip.registers.SCS.NVIC, reg_name).read();
         return @shlExact(@as(u8, @intCast(@field(val, @tagName(interrupt)))), 4);
     } else return @shlExact(@as(u8, @intCast(switch (interrupt) {
@@ -45,10 +55,10 @@ pub fn getPriority(comptime interrupt: Type) u8 {
     })), 4);
 }
 
-pub fn setPriority(comptime interrupt: Type, priority: u8) void {
+pub fn set_priority(comptime interrupt: Type, priority: u8) void {
     const p4: u4 = @as(u4, @intCast(@shrExact(priority, 4)));
-    if (@intFromEnum(interrupt) >= 0) {
-        const reg_name = std.fmt.comptimePrint("IP{}", .{@as(u5, @intCast(@intFromEnum(interrupt))) / 4});
+    if (@backingInt(interrupt) >= 0) {
+        const reg_name = std.fmt.comptimePrint("IP{}", .{@as(u5, @intCast(@backingInt(interrupt))) / 4});
         const val = @field(chip.registers.SCS.NVIC, reg_name).read();
         @field(val, @tagName(interrupt)) = p4;
         @field(chip.registers.SCS.NVIC, reg_name).write(val);
@@ -60,10 +70,10 @@ pub fn setPriority(comptime interrupt: Type, priority: u8) void {
     }
 }
 
-pub const configurePriorities = util.configureInterruptPriorities;
+pub const configure_priorities = util.configure_interrupt_priorities;
 
-pub fn isPending(comptime interrupt: Type) bool {
-    if (@intFromEnum(interrupt) >= 0) {
+pub fn is_pending(comptime interrupt: Type) bool {
+    if (@backingInt(interrupt) >= 0) {
         return @field(chip.registers.SCS.NVIC.ISPR.read(), @tagName(interrupt)) != 0;
     } else return switch (interrupt) {
         .NMI => chip.registers.SCS.NVIC.ICSR.read().NMIPENDSET != 0,
@@ -73,8 +83,8 @@ pub fn isPending(comptime interrupt: Type) bool {
     };
 }
 
-pub fn setPending(comptime interrupt: Type, comptime pending: bool) void {
-    if (@intFromEnum(interrupt) >= 0) {
+pub fn set_pending(comptime interrupt: Type, comptime pending: bool) void {
+    if (@backingInt(interrupt) >= 0) {
         if (pending) {
             const ISPR_Type = chip.registers.SCS.NVIC.ISPR.underlying_type;
             const val = ISPR_Type{};
@@ -120,15 +130,14 @@ pub fn setPending(comptime interrupt: Type, comptime pending: bool) void {
     }
 }
 
-pub fn areGloballyEnabled() bool {
+pub fn are_globally_enabled() bool {
     return !asm volatile ("mrs r0, primask"
         : [ret] "={r0}" (-> bool),
         :
-        : "r0"
-    );
+        : "r0");
 }
 
-pub fn setGloballyEnabled(comptime enabled: bool) void {
+pub fn set_globally_enabled(comptime enabled: bool) void {
     if (enabled) {
         asm volatile ("cpsie i");
     } else {
@@ -136,7 +145,7 @@ pub fn setGloballyEnabled(comptime enabled: bool) void {
     }
 }
 
-pub fn waitForInterrupt() void {
+pub fn wait_for_interrupt() void {
     asm volatile ("wfi");
 }
 
@@ -144,6 +153,5 @@ pub fn isInterrupting() bool {
     return !asm volatile ("mrs r0, ipsr"
         : [ret] "={r0}" (-> bool),
         :
-        : "r0"
-    );
+        : "r0");
 }
